@@ -173,13 +173,14 @@ await runBot({
     const candidates: Array<{ mint: string; c: Coin; ratio: number; reserveSol: number }> = [];
     for (const [mint, c] of coins) {
       if (c.decided || held.has(mint) || state.positions.has(mint)) continue;
-      const curve = state.curves.get(mint);
-      if (!curve || curve.complete) {
+      const age = state.slot - c.createdSlot;
+      if (age > MAX_AGE_SLOTS) {
         c.decided = true;
         continue;
       }
-      const age = state.slot - c.createdSlot;
-      if (age > MAX_AGE_SLOTS) {
+      const curve = state.curves.get(mint);
+      if (!curve) continue; // curve not in this snapshot yet; retry next batch
+      if (curve.complete) {
         c.decided = true;
         continue;
       }
